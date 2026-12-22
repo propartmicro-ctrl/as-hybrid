@@ -719,6 +719,78 @@ const FIGS=(()=>{
  return{svg:k=>`<svg class="fig" data-fig="${k}" viewBox="0 0 150 118" role="img" aria-label="${ST[k].n}, geste animé">${draw(k,.12)}</svg>`,start:()=>{if(!raf&&!still.matches)raf=requestAnimationFrame(loop)}}
 })();
 </script>
+<style>
+/* collection (badges, chests, relics) */
+:root{--t-bg:#fff;--t-soft:#f1f3f7;--t-ink:#0e0f12;--t-mut:#5b6070;--t-off:#dfe2e9;--t-offi:#8d93a2;--t-r0:#5b6070;--t-r1:#2546ff;--t-r2:#6236e0;--t-r3:#8a5a00}
+.t-c{display:flex;align-items:center;gap:12px;background:var(--t-card,var(--t-bg));color:var(--t-ink);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.t-i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;background:#0e0f12;color:#fff}.t-e{flex:none;display:flex}.t-c svg,#astro svg,.t-g svg{display:block}
+.t-m{flex:1;min-width:0;line-height:1.3}.t-m b{display:block;font-size:15px;font-weight:700}.t-m small{font-size:13px;color:var(--t-mut)}
+.t-b{border:0;border-radius:14px;min-height:44px;padding:0 16px;font:600 15px/1.2 Inter,system-ui,sans-serif;background:var(--t-ink);color:var(--t-bg);cursor:pointer;flex:none}.t-b.g{background:none;box-shadow:inset 0 0 0 1px var(--t-off);color:var(--t-ink)}.t-b.w{width:100%;min-height:48px}
+#astro{border:0;border-radius:22px;padding:18px;max-width:520px;width:calc(100% - 24px);max-height:88vh;overflow:auto;background:var(--t-bg);color:var(--t-ink);font:16px/1.5 Inter,system-ui,sans-serif}#astro::backdrop{background:#0e0f1299}
+#astro h2{font:900 22px/1.15 Archivo,sans-serif;font-stretch:112%;margin:0;letter-spacing:0;color:inherit}.t-h h3{font:800 18px/1.2 Archivo,sans-serif;font-stretch:112%;margin:0;letter-spacing:0;color:inherit}
+.t-x{display:flex;justify-content:space-between;align-items:center;gap:10px}.t-cl{border:0;background:none;width:44px;height:44px;min-height:44px;margin:-6px -8px -6px 0;padding:0;border-radius:12px;display:grid;place-items:center;color:inherit;cursor:pointer;flex:none}
+#astro .t-b:focus-visible,.t-b:focus-visible,.t-cl:focus-visible{outline:3px solid #1ea7ff;outline-offset:2px}
+.t-n{font-size:14px;color:var(--t-mut);margin:6px 0 12px}
+.t-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 8px}.t-h span{font-size:14px;color:var(--t-mut)}
+.t-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.t-t{background:var(--t-soft);border-radius:14px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;overflow-wrap:break-word;min-width:0}.t-t b{font-size:13px;line-height:1.25;margin-top:8px;max-width:100%}.t-t small{font-size:12px;line-height:1.3;color:var(--t-mut);margin-top:2px;max-width:100%}.t-t.off b{color:var(--t-mut);font-weight:600}
+.t-p{width:70%;height:5px;border-radius:9px;background:var(--t-off);margin-top:auto;overflow:hidden}.t-t.off small{margin-bottom:7px}.t-p i{display:block;height:100%;background:var(--t-ink);border-radius:9px}
+.t-r{text-align:center;padding-top:6px}.t-r p{margin:6px 0}.t-pop{display:grid;place-items:center;margin:14px 0 16px;animation:tpop .45s ease-out}.t-f{display:grid;gap:8px;margin-top:16px}
+@keyframes tpop{from{transform:scale(.6);opacity:0}}@media (prefers-reduced-motion:reduce){.t-pop{animation:none}}
+</style>
+<script>/*ASTRO*/
+const UNI={n:"L’atelier des machines",d:"Chaque séance ajoute une pièce à la grande machine.",shape:"rouage",g:"gear",ac:"#f2a900",ink:"#0e0f12",
+ relics:[["Écrou",0,"nut"],["Ressort",0,"spring"],["Clé plate",0,"wrench"],["Maillon d’acier",0,"chain"],["Goutte d’huile",0,"drop"],["Roue de chariot",0,"wheel"],["Marteau de forge",0,"hammer"],["Engrenage",1,"gear"],["Manomètre",1,"gauge"],["Piston",1,"piston"],["Lampe d’atelier",1,"lantern"],["Cloche d’usine",1,"bell"],["Règle d’ingénieur",1,"ruler"],["Turbine",2,"fan"],["Dynamo",2,"zap"],["Feu de forge",2,"flame"],["Cœur atomique",3,"atom"],["Mouvement perpétuel",3,"loop"]]};
+/* AS Coaching · collection: badges, chests and relics. Same module in every AS app, one independent
+   collection per app: it only reads what was done in this app, nobody needs the others to complete it.
+   Kept in the app's own data as tro.o = {chest: relic}, where a chest is a day ("2026-12-22") or a badge ("b-id")
+   and a relic is its position in the list below (never reorder that list). */
+const ASTRO=(()=>{
+const RN=['Commune','Rare','Épique','Légendaire'],RC=['#6f788b','#2546ff','#7c4dff','#b87a00'];
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* line drawings on a 24 px grid */
+const G={gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M5 5l2.4 2.4M16.6 16.6 19 19M19 5l-2.4 2.4M7.4 16.6 5 19"/>',nut:'<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><circle cx="12" cy="12" r="3.5"/>',spring:'<path d="M6 3h12M6 21h12M17 6 7 9l10 3-10 3 10 3"/>',wrench:'<path d="M20 6.5a5 5 0 0 1-7 5.5l-7.5 8-2.5-2.5L11 10a5 5 0 0 1 5.5-7L14 6l1 3 3 1z"/>',chain:'<rect x="2" y="8" width="11" height="8" rx="4"/><rect x="11" y="8" width="11" height="8" rx="4"/>',drop:'<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3zM9 15a3 3 0 0 0 3 3"/>',wheel:'<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5V10M12 14v7.5M2.5 12H10M14 12h7.5"/>',hammer:'<path d="M5 4h12l3 4v2H5zM9.5 10v11h4V10"/>',gauge:'<path d="M4 18a9.5 9.5 0 1 1 16 0zM12 14l4-5M7 13h.01M12 8h.01"/>',piston:'<path d="M6 3h12v7H6zM6 6h12M12 10v7"/><circle cx="12" cy="19" r="2.5"/>',lantern:'<path d="M9 5a3 3 0 0 1 6 0M7 8h10l1 10H6zM5 21h14M12 11v4"/>',bell:'<path d="M5 17h14c-2-2-2-4-2-7a5 5 0 0 0-10 0c0 3 0 5-2 7zM12 3v2M10 20h4"/>',ruler:'<path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4"/>',fan:'<path d="M12 19 2 10a14 14 0 0 1 20 0zM12 19 8 6.5M12 19l4-12.5M12 19v2"/>',zap:'<path d="M13 2 5 14h6l-1 8 9-13h-6z"/>',flame:'<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4 4-5 4-11 4.5 2 9 6 9 11 0 3.4-2.5 6-6.5 6z"/><path d="M12 21c-2-1-2.5-3 0-6 2.5 3 2 5 0 6z"/>',atom:'<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',loop:'<path d="M12 12c-2-3-4-5-6-5a5 5 0 0 0 0 10c2 0 4-2 6-5s4-5 6-5a5 5 0 0 1 0 10c-2 0-4-2-6-5z"/>',one:'<path d="M9 7l4-3v16M9 20h8"/>',star:'<path d="M12 3l2.8 5.9 6.2.8-4.6 4.3 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.7l6.2-.8z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',check:'<path d="M4 12.5 10 18 20 6"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',cup:'<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 5 4 5M17 5h4c0 4-2 5-4 5M12 14v4M8 21h8M9 18h6"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',gem:'<path d="M7 4h10l4 5-9 12L3 9zM3 9h18"/>'};
+const ring=(n,a,b)=>{let d='';for(let i=0;i<2*n;i++){const t=Math.PI*i/n-Math.PI/2,r=i%2?b:a;d+=(i?'L':'M')+(24+r*Math.cos(t)).toFixed(1)+' '+(24+r*Math.sin(t)).toFixed(1)}return d+'z'};
+const SHAPE={sceau:ring(14,22.5,20),borne:'M7 44V20a17 17 0 0 1 34 0v24z',goutte:'M24 2c8 9 16 17 16 27a16 16 0 0 1-32 0C8 19 16 11 24 2z',rose:ring(8,23,18.5),rouage:ring(10,23,18.5),hexa:'M24 2l19 11v22L24 46 5 35V13z',petale:'M24 3a11 11 0 0 1 10.5 11A11 11 0 0 1 45 24a11 11 0 0 1-10.5 10A11 11 0 0 1 24 45a11 11 0 0 1-10.5-11A11 11 0 0 1 3 24a11 11 0 0 1 10.5-10A11 11 0 0 1 24 3z',graine:'M24 2c13 7 19 14 19 23 0 12-8 21-19 21S5 37 5 25C5 16 11 9 24 2z',etoile:ring(12,23,17.5),losange:'M24 2l22 22-22 22L2 24z',ecu:'M24 3l17 6v13c0 11-7.5 19-17 23C14.5 41 7 33 7 22V9z'};
+const svg=(shape,fill,g,ink,z)=>`<svg width="${z}" height="${z}" viewBox="0 0 48 48" aria-hidden="true"><path d="${SHAPE[shape]}" fill="${fill}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/><g transform="translate(13 ${shape==='goutte'?17:shape==='graine'?15:shape==='borne'?14:shape==='ecu'?11.5:13}) scale(.917)" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${G[g]||''}</g></svg>`;
+const OFF='var(--t-off)',CH='<path d="M3 11V8a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v3M3 11h18v9H3zM10 11v3h4v-3"/>';
+let A=null,U=null;
+const st=()=>{const t=A.S().tro;return t&&t.o||{}};
+const good=i=>Number.isInteger(i)&&i>=0&&i<U.relics.length;
+const own=()=>{const n={};Object.values(st()).forEach(i=>{if(good(i))n[i]=(n[i]||0)+1});return n};
+/* badge: [id, name, how, value, target, drawing] */
+const bad=()=>{const x=A.x();x.rel=Object.keys(own()).length;return A.badges.map(([id,n,d,k,t,g])=>({id,n,d,v:Math.max(0,+x[k]||0),t,g,on:(+x[k]||0)>=t}))};
+const wait=B=>{const o=st();return[...B.filter(b=>b.on).map(b=>'b-'+b.id),...[...new Set(A.days())].sort()].filter(k=>!(k in o))};
+const off=()=>!A||!!(A.off&&A.off());
+const pick=()=>{const x=Math.random(),r=x<.03?3:x<.13?2:x<.45?1:0,p=U.relics.map((t,i)=>[t[1],i]).filter(t=>t[0]===r);return p[Math.floor(Math.random()*p.length)][1]};
+const take=ks=>{const o={...st()},had=new Set(Object.values(o)),out=ks.map(k=>{const i=pick(),nw=!had.has(i);had.add(i);o[k]=i;return{i,nw,k}});A.S().tro={o};A.save();return out};
+const pl=(n,a,b)=>n+'\u00a0'+(n>1?b:a);
+const rel=(i,z,on=true)=>svg(U.shape,on?RC[U.relics[i][1]]:OFF,U.relics[i][2],on?'#fff':'var(--t-offi)',z);
+const grids=(B=bad())=>{const o=own(),n=Object.keys(o).length;return `<div class="t-h"><h3>Badges</h3><span>${B.filter(b=>b.on).length} / ${B.length}</span></div><div class="t-g">${B.map(b=>`<div class="t-t${b.on?'':' off'}">${svg('ecu',b.on?U.ac:OFF,b.g,b.on?U.ink:'var(--t-offi)',44)}<b>${e(b.n)}</b><small>${e(b.d)}</small>${!b.on&&b.t>1?`<span class="t-p" role="img" aria-label="${Math.floor(b.v)} sur ${b.t}"><i style="width:${Math.min(100,100*b.v/b.t).toFixed(0)}%"></i></span>`:''}</div>`).join('')}</div>
+ <div class="t-h"><h3>Reliques</h3><span>${n} / ${U.relics.length}</span></div><p class="t-n">${e(A.rule)} Chaque badge en offre un de plus. Une relique par coffre.</p><div class="t-g">${U.relics.map((t,i)=>o[i]?`<div class="t-t">${rel(i,44)}<b>${e(t[0])}</b><small>${RN[t[1]]}${o[i]>1?' · ×\u00a0'+o[i]:''}</small></div>`:`<div class="t-t off">${rel(i,44,false)}<b>À découvrir</b><small>${RN[t[1]]}</small></div>`).join('')}</div>`};
+/* chests waiting: nothing is shown when there is none */
+const top=()=>{if(off())return'';const B=bad(),w=wait(B),nb=w.filter(k=>k.startsWith('b-')).map(k=>B.find(b=>'b-'+b.id===k).n);if(!w.length)return'';
+ return `<div class="t-c"><span class="t-i">${`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CH}</svg>`}</span><span class="t-m"><b>${pl(w.length,'coffre à ouvrir','coffres à ouvrir')}</b><small>${nb.length===1?'Nouveau badge\u00a0: '+e(nb[0]):nb.length?nb.length+' nouveaux badges':w.length>1?'Une relique dans chacun':'Une relique t’attend'}</small></span><button type="button" class="t-b" data-tro="open">Ouvrir</button></div>`};
+const line=()=>{if(off())return'';const B=bad();return `<div class="t-c"><span class="t-e">${svg(U.shape,U.ac,U.g,U.ink,42)}</span><span class="t-m"><b>${e(U.n)}</b><small>${B.filter(b=>b.on).length} / ${B.length} badges · ${Object.keys(own()).length} / ${U.relics.length} reliques</small></span><button type="button" class="t-b g" data-tro="all">Voir</button></div>`};
+let D=null;
+const show=h=>{if(!D){D=document.createElement('dialog');D.id='astro';D.setAttribute('aria-label','Ta collection');document.body.appendChild(D);D.addEventListener('close',()=>A.after())}D.innerHTML=h;if(!D.open)D.showModal();D.scrollTop=0;const f=D.querySelector('[data-first]');if(f)f.focus({preventScroll:true})};
+const all=()=>{const n=wait(bad()).length;show(`<div class="t-x"><h2>${e(U.n)}</h2><button type="button" class="t-cl" data-tro="close" data-first aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p class="t-n">${e(U.d)}</p>${n?`<button type="button" class="t-b w" data-tro="open">Ouvrir ${n>1?'mes '+n+' coffres':'mon coffre'}</button>`:''}${grids()}`)};
+const foot=(n,x)=>`<div class="t-f">${n?`<button type="button" class="t-b w" data-tro="open" data-first>Ouvrir le suivant (${n})</button>${n>2?`<button type="button" class="t-b g w" data-tro="every">Tout ouvrir</button>`:''}`:''}<button type="button" class="t-b g w" data-tro="all">Voir la collection</button><button type="button" class="t-b g w" data-tro="close" ${n?'':'data-first'}>Fermer</button></div>`;
+const open=()=>{const w=wait(bad());if(!w.length)return all();const r=take([w[0]])[0],B=bad(),b=r.k.startsWith('b-')&&B.find(x=>'b-'+x.id===r.k),t=U.relics[r.i],o=own();
+ show(`<div class="t-r"><p class="t-n">${b?'Badge « '+e(b.n)+' »':'Coffre du '+new Date(r.k+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p><div class="t-pop">${rel(r.i,132)}</div><h2>${e(t[0])}</h2><p><b style="color:${'var(--t-r'+t[1]+')'}">Relique ${RN[t[1]].toLowerCase()}</b></p><p class="t-n">${r.nw?'Nouvelle pièce pour ta collection.':'Tu l’as maintenant en '+o[r.i]+' exemplaires.'} ${Object.keys(o).length} / ${U.relics.length} trouvées.</p></div>${foot(wait(B).length)}`)};
+const every=()=>{const got=[];for(let k=0;k<5;k++){const w=wait(bad());if(!w.length)break;got.push(...take(w))}const c={};got.forEach(g=>{const x=c[g.i]=c[g.i]||{n:0};x.n++;if(g.nw)x.nw=1});
+ show(`<div class="t-x"><h2>${pl(got.length,'coffre ouvert','coffres ouverts')}</h2></div><p class="t-n">${pl(Object.values(c).filter(x=>x.nw).length,'nouvelle relique','nouvelles reliques')}.</p><div class="t-g">${Object.keys(c).map(Number).sort((a,b)=>U.relics[b][1]-U.relics[a][1]||a-b).map(i=>`<div class="t-t">${rel(i,44)}<b>${e(U.relics[i][0])}</b><small>${c[i].nw?'Nouvelle':'Déjà trouvée'}${c[i].n>1?' · ×\u00a0'+c[i].n:''}</small></div>`).join('')}</div>${foot(0)}`)};
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-tro]');if(!t||off())return;({open,every,all,close:()=>D&&D.close()})[t.dataset.tro]()});
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+return{init:o=>{A=o;U=UNI},top,line,grids,
+ /* two devices: opened chests are united */
+ merge:(a,b)=>{const o={};[a,b].forEach(t=>{if(t&&t.o&&typeof t.o==='object')Object.entries(t.o).forEach(([k,i])=>{if(/^(\d{4}-\d\d-\d\d|b-[\w-]{1,30})$/.test(k)&&Number.isInteger(i)&&i>=0&&i<99)o[k]=i})});return{o}},
+ day:t=>ds(new Date(t)),sum:(l,f)=>l.reduce((a,r)=>a+(+f(r)||0),0),max:(l,f)=>l.reduce((a,r)=>Math.max(a,+f(r)||0),0),
+ /* longest run of weeks with at least n different days */
+ weeks:(days,n)=>{const by={};new Set(days).forEach(d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-(x.getDay()+6)%7);const k=ds(x);by[k]=(by[k]||0)+1});let best=0,cur=0,prev=0;
+  Object.keys(by).filter(k=>by[k]>=n).sort().forEach(k=>{const t=new Date(k+'T12:00').getTime();cur=prev&&Math.round((t-prev)/864e5)===7?cur+1:1;prev=t;best=Math.max(best,cur)});return best},
+ _:{G,wait:()=>wait(bad()),bad}}})();
+/*END-ASTRO*/</script>
 <script>
 const SB_CONF={url:'https://tmjjmqetrmbevdljfhfh.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtamptcWV0cm1iZXZkbGpmaGZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MzEyNjUsImV4cCI6MjExMzEwNzI2NX0.aKVOQ64LNFpuu1j3VDqEXZkZm7SsH7IpUiVHHopY5FU'};
 const TABLE='as_hybrid_profils',LS='as_hybrid_v1',VERSION='2026.12.22';
@@ -749,7 +821,7 @@ let pT=null;const save=()=>{S.upd=Date.now();PC=null;ls(key(),S);clearTimeout(pT
 function merge(a,b){const o=(a.upd||0)>=(b.upd||0)?a:b,x=o===a?b:a,B=blank(),del={...x.del,...o.del},done={...x.done},lg={};
  Object.entries(o.done||{}).forEach(([k,v])=>{if(!done[k]||(v.at||0)>=(done[k].at||0))done[k]=v});
  [...(x.log||[]),...(o.log||[])].forEach(r=>{if(!del[r.id])lg[r.id]={...lg[r.id],...r}});
- return{...B,...o,ath:{...B.ath,...o.ath},opt:{...B.opt,...o.opt},del,done,log:Object.values(lg).sort((p,q)=>p.id.localeCompare(q.id))}}
+ return{...B,...o,ath:{...B.ath,...o.ath},opt:{...B.opt,...o.opt},del,tro:ASTRO.merge(x.tro,o.tro),done,log:Object.values(lg).sort((p,q)=>p.id.localeCompare(q.id))}}
 
 /* ---------- athlete, coordination with AS Multi, plan ---------- */
 /* best time of each real station, brought to the full race distance; half stations go faster, hence the margin */
@@ -823,7 +895,7 @@ const clash=()=>{if(!TRI||!S.cfg||S.cfg.goal!=='event')return'';const d=dDiff(TR
 
 /* ---------- views ---------- */
 let REC=null;
-function vToday(){const t=today(),P=PLAN(),w=P.find(w=>t>=w.m&&t<=addD(w.m,6)),td=allS().filter(s=>s.date===t),nx=allS().filter(s=>s.date>t).slice(0,3);let h=login();
+function vToday(){const t=today(),P=PLAN(),w=P.find(w=>t>=w.m&&t<=addD(w.m,6)),td=allS().filter(s=>s.date===t),nx=allS().filter(s=>s.date>t).slice(0,3);let h=login()+ASTRO.top();
  if(REC)h+=`<div class="banner"><span><b>Séance interrompue</b> : ${esc(REC.s.t)}, étape ${REC.i+1} sur ${REC.q.length}.</span><button data-rec="1">Reprendre</button></div>`;
  if(!P.length)h+=`<div class="card"><h2 style="font-size:20px">Entraîne-toi comme tu veux</h2><p class="why">Choisis une séance à la carte, ou réponds à quelques questions pour un plan Hyrox sur mesure.</p><div class="rw"><button class="b1" data-v="lib">Choisir une séance</button><button class="b2" data-ask="1">Créer mon plan</button></div></div>`;
  else{if(w){const ok=w.s.filter(s=>(doneOf(s)||{}).st==='ok').length,ev=S.cfg.goal==='event',J=ev?dDiff(t,S.cfg.date):0;
@@ -832,7 +904,7 @@ function vToday(){const t=today(),P=PLAN(),w=P.find(w=>t>=w.m&&t<=addD(w.m,6)),t
    ${w.adj?'<p class="note">Semaine allégée de 10 % : la précédente a été dure.</p>':''}${w.comp?`<p class="note">Jusqu’à ${esc(TRI.name)}, <a href="../as-multi/">AS Multi</a> garde la main sur ta course. AS Hybrid ajoute une seule séance courte par semaine, le jour le plus léger. Le vrai plan Hyrox démarre après.</p>`:''}${clash()?`<p class="note"><b>Attention.</b> ${clash()}</p>`:''}</div>`}
   else h+=`<div class="card"><h2 style="font-size:20px">Ton plan est terminé</h2><p class="why">Bravo ! Fixe-toi un nouvel objectif.</p><div class="rw"><button class="b1" data-ask="1">Nouveau plan</button></div></div>`;
   h+=`<div class="sh"><h2>${esc(cap(fmtDay(t)))}</h2></div>`+(td.map(s=>sesCard(s)).join('')||`<div class="card"><p style="margin:0">Pas de séance Hyrox aujourd’hui.${nx[0]?' Prochaine : '+esc(nx[0].t)+', '+esc(fmtDay(nx[0].date))+'.':''}</p><div class="rw"><button class="b2" data-v="lib">Séances à la carte</button></div></div>`)}
- h+=hrCard()+bossCard();if(nx.length)h+=`<div class="sh"><h2>À venir</h2></div><div class="card" style="padding:4px 14px">${nx.map(mini).join('')}</div>`;return h}
+ h+=hrCard()+bossCard()+ASTRO.line();if(nx.length)h+=`<div class="sh"><h2>À venir</h2></div><div class="card" style="padding:4px 14px">${nx.map(mini).join('')}</div>`;return h}
 function vPlan(){const P=PLAN(),t=today();if(!P.length)return login()+`<div class="card"><h2 style="font-size:20px">Pas encore de plan</h2><p class="why">Objectif, catégorie, jours, matériel : l’appli construit tes semaines.</p><div class="rw"><button class="b1" data-ask="1">Créer mon plan</button></div></div>`;
  const cur=P.find(w=>w.m<=t&&t<=addD(w.m,6)),ev=S.cfg.goal==='event',full=P.filter(w=>!w.comp),comp=P.length-full.length,mn=w=>w.s.reduce((a,s)=>a+s.min,0),mx=Math.max(1,...P.map(mn)),ph=[...new Set(P.map(w=>w.ph))];
  return `<div class="card"><h2 style="font-size:18px">${esc(goalName())}</h2><div style="font-size:14px;color:var(--mut)">${ev?P.length+' semaines jusqu’au '+esc(fmtDay(S.cfg.date)):'Cycles de 12 semaines, avec un demi-Hyrox à la fin'}</div><div class="phases" role="img" aria-label="Les phases du plan, semaine par semaine">${P.map(w=>`<i style="background:${PHC[w.ph]};${w===cur?'outline:2px solid #0e0f12;outline-offset:1px':''}"></i>`).join('')}</div><div class="phl">${ph.map(p=>`<span><i style="background:${PHC[p]}"></i>${PH[p]}</span>`).join('')}</div>${comp&&TRI?`<p class="note">${comp} semaines en complément de ${esc(TRI.name)}, puis ${full.length>1?full.length+' semaines de plan Hyrox complet':full.length?'la semaine de course':'c’est fini'}.</p>`:''}${clash()?`<p class="note"><b>Attention.</b> ${clash()}</p>`:''}</div>
@@ -977,6 +1049,10 @@ window.addEventListener('beforeunload',e=>{if(L){keep();e.preventDefault();e.ret
 
 /* start: local data at once, then the shared account */
 const recover=()=>{const c=ls(CUR);if(!c||!c.q||L||(c.u||'')!==(USER&&USER.id||''))return;if(Date.now()-c.seen>432e5)return;REC=c;if(VIEW==='today')bgR()};
+ASTRO.init({S:()=>S,save:()=>{save()},after:()=>render(),off:()=>!S.cfg,rule:"Un coffre par jour de séance.",
+ days:()=>S.log.map(r=>r.date),
+ x:()=>(()=>{const R=S.log,T=R.filter(r=>r.k!=='st');return{n:T.length,h:ASTRO.sum(T,r=>r.min)/60,st:new Set(R.flatMap(r=>(r.sp||[]).map(p=>p[0])).filter(e=>SO.includes(e))).size,sim:R.filter(r=>r.k==='si'||r.k==='sf').length,sf:R.filter(r=>r.k==='sf').length,ra:R.filter(r=>r.k==='race').length,mx:ASTRO.max(T,r=>r.min),w:ASTRO.weeks(T.map(r=>r.date),2)}})(),
+ badges:[["n1","Mise en marche","1 séance","n",1,"one"],["n10","Bien huilé","10 séances","n",10,"gear"],["n50","Pleine puissance","50 séances","n",50,"star"],["h10","Dix heures","10 h cumulées","h",10,"clock"],["st4","Demi-tour d’atelier","4 stations chronométrées","st",4,"hammer"],["st8","Tour complet","Les 8 stations chronométrées","st",8,"check"],["si1","Répétition","1 simulation","sim",1,"gauge"],["si5","Rodage","5 simulations","sim",5,"loop"],["sf","Répétition générale","1 simulation complète","sf",1,"target"],["race","Jour de course","1 course terminée","ra",1,"cup"],["reg","Régulateur","4 semaines de suite à 2 séances","w",4,"cal"],["rel","Mécano","10 reliques différentes","rel",10,"gem"]]});
 loadLocal();render();
 if(sb)sb.auth.onAuthStateChange((ev,s)=>{const u=s&&s.user;if(u&&(!USER||USER.id!==u.id)){const loc=S;USER=u;loadLocal();if(loc.log.length||loc.cfg){S=merge(S.upd?S:{...S,upd:0},loc);ls(key(),S);try{localStorage.removeItem(LS)}catch(e){}}PC=null;bgR();pull();recover()}else if(!u&&USER){USER=null;PULLED=false;loadLocal();render()}else if(!u){bgR();recover()}});
 else recover();
