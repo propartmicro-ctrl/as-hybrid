@@ -1,0 +1,38 @@
+{
+ "id": "/as-hybrid/",
+ "name": "AS Hybrid",
+ "short_name": "AS Hybrid",
+ "description": "Prépa Hyrox par AS Coaching : plan sur mesure, 8 stations, simulation chronométrée, niveau AS commun.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0e0f12",
+ "theme_color": "#0e0f12",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "https://propartmicro-ctrl.github.io/as-hybrid/manifest.webmanifest"
+  }
+ ]
+}
