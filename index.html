@@ -1253,7 +1253,7 @@ function render(){const lv=lvOf(totXP());$('ring').innerHTML=ring(lv,30);$('lvT'
  const ask=VIEW==='ask'||(!S.cfg&&!S.free&&VIEW==='today');document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===(ask?'':VIEW))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('main').innerHTML=nb(ask?vAsk():VIEW==='plan'?vPlan():VIEW==='lib'?vLib():VIEW==='race'?vRace():VIEW==='set'?vSet():vToday());ASHR.paint();FIGS.start();
  const f=$('ask');if(f){f.oninput=()=>f.dataset.t=1;f.onchange=()=>{f.dataset.t=1;$('evb').hidden=f.querySelector('input[name=goal]:checked').value!=='event'};$('noplan').onclick=()=>{if(!S.cfg)S.free=true;save();go(S.cfg?'set':'today')};
-  f.onsubmit=e=>{e.preventDefault();const r=readAsk();if(typeof r==='string'){$('aerr').textContent=r;return}S.cfg=r.c;S.ath={...S.ath,...r.a};save();go('today');toast('Ton plan est prêt')}}
+  f.onsubmit=e=>{e.preventDefault();const r=readAsk();if(typeof r==='string'){$('aerr').textContent=r;return}AS_USE('plan');S.cfg=r.c;S.ath={...S.ath,...r.a};save();go('today');toast('Ton plan est prêt')}}
  if($('prefs'))$('prefs').onchange=()=>{const a=readAth($('prefs'));if(typeof a==='string'){$('perr').textContent=a;toast(a);return}$('perr').textContent='';S.ath={...S.ath,...a};save();toast('Tes séances sont ajustées')};
  if($('stop'))$('stop').onclick=()=>{dlg('<h3 style="font-size:20px">Arrêter ce plan ?</h3><p class="why">Tes séances faites et ton XP restent. Tu pourras recréer un plan quand tu veux.</p><div class="rw"><button class="b2" id="qN">Garder le plan</button><button class="b1" id="qY" style="flex:1">Arrêter</button></div>');$('qN').onclick=shut;$('qY').onclick=()=>{S.cfg=null;S.free=true;save();shut();render()}};
  if($('gt')){$('gt').onsubmit=e=>{e.preventDefault();const v=parseT($('gtv').value);if(!(v>=2700&&v<=14400)){$('gte').textContent='Écris un temps entre 45:00 et 4:00:00, par exemple 1:25:00.';return}S.goalT=v;document.activeElement.blur();save();render()};if($('gtx'))$('gtx').onclick=()=>{S.goalT=0;save();render()}}}
@@ -1267,7 +1267,7 @@ function stnUI(e){const back=SHOWN,p=ath(),S0=ST[e],X=STX[e],b=bests()[e],alt=st
  <div class="stats"><div><b>${b?mmss(b.v):'–'}</b><span>${b?'ton niveau, le '+esc(pd(b.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})):'pas encore mesuré'}</span></div><div><b>${mmss(refOf(p,e))}</b><span>moyenne en course</span></div></div>
  <form id="tf" class="rw" style="align-items:flex-end"><label class="f" style="flex:1;min-width:130px">Ton temps, distance complète<input id="tv" inputmode="numeric" placeholder="${mmss(refOf(p,e))}" autocomplete="off"></label><button class="b1">Noter</button></form><div class="err" id="te" role="alert"></div><button class="b2 full" id="dx">${back?'Retour à la séance':'Fermer'}</button>`);SHOWN=back;
  $('dx').onclick=()=>back?sesUI(back):shut();$('tf').onsubmit=x=>{x.preventDefault();const v=parseT($('tv').value);if(!(v>=30&&v<=1800)){$('te').textContent='Écris un temps en min:s, par exemple 4:20.';return}
-  S.log.push({id:rid(Date.now()),date:today(),t:'Temps noté · '+ST[e].n,k:'st',min:Math.max(1,Math.round(v/60)),xp:0,rpe:2,src:'manuel',sp:[[e,1,v]]});S.log.sort((a,b)=>a.id.localeCompare(b.id));save();render();stnUI(e);toast('Temps noté')}}
+  S.log.push({id:rid(Date.now()),date:today(),t:'Temps noté · '+ST[e].n,k:'st',min:Math.max(1,Math.round(v/60)),xp:0,rpe:2,src:'manuel',sp:[[e,1,v]]});S.log.sort((a,b)=>a.id.localeCompare(b.id));AS_USE('note');save();render();stnUI(e);toast('Temps noté')}}
 
 /* ---------- guided session ---------- */
 let AC=null,WL=null,TM=null;
@@ -1280,7 +1280,7 @@ const isSim=s=>s.k==='si'||s.k==='sf';
 function startUI(s){if(!s)return;const p=ath(),alts=[...new Set(flat(p,s.bl).filter(x=>x.i.k==='st').map(x=>x.i.e))],kit=alts.map(e=>{const o=stOf(p,{e,f:1});return o.alt?`${ST[e].n} remplacé par : ${o.n.toLowerCase()}`:ST[e].n+(o.kg?' ('+o.kg+')':'')}),outd=RUNK.includes(s.k);
  dlg(`<h3 style="font-size:20px">${esc(s.t)}</h3><p class="why" style="margin-top:4px">${fmtMin(s.min)} environ</p><ul class="tips">${isSim(s)?'<li>Touche l’écran à la fin de chaque course et de chaque station. Les transitions comptent dans la course qui suit.</li>':'<li>Les étapes chronométrées s’enchaînent seules. Pour les autres, touche l’écran quand tu as fini.</li>'}<li>L’écran reste allumé pendant toute la séance.</li>${outd?'<li>Pour le GPS et les alarmes d’allure, passe plutôt par AS Run.</li>':''}</ul>${kit.length?`<p class="note"><b>À préparer.</b> ${esc(kit.join(', '))}.</p>`:''}<div style="margin-top:14px">${ASHR.row('b2','Facultative.')}</div><div class="rw"><button class="b2" id="gN">Retour</button><button class="b1" id="gY" style="flex:1">C’est parti</button></div>`);SHOWN=s;ASHR.paint();
  $('gN').onclick=()=>sesUI(s);$('gY').onclick=()=>{shut();const pp=ath(),q=flat(pp,s.bl).map(x=>({...stepTxt(pp,x),b:x.b,k:x.i.k,race:x.race,e:itS(pp,x.i)}));let tg=null;if(isSim(s)){const x=splits(pp,goalT()),f=s.k==='sf'?1:.5;let c=0;tg=q.map(z=>{if(!z.race)return 0;c+=z.run?x.km*f+x.rox*f/8:x.st[z.st]*f;return c})}
-  liveStart({s,q,tg,i:0,at:Date.now(),t0:Date.now(),pz:0,pAcc:0,tp:[],r0:0})}}
+  AS_USE('debut');liveStart({s,q,tg,i:0,at:Date.now(),t0:Date.now(),pz:0,pAcc:0,tp:[],r0:0})}}
 function liveStart(o){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}L=o;L.lb=0;L.hrk=ASHR.rec(()=>!!L&&!L.pz,L.hrk);$('live').hidden=false;document.body.classList.add('live');document.body.style.overflow='hidden';
  $('live').innerHTML=`<div class="in"><div class="lt"><span id="lvB"></span><span data-hrk data-hron hidden></span><span id="lvM"></span></div><div class="lbar"><i id="lvP"></i></div><div class="lh"><h2 id="lvH"></h2><p id="lvN"></p></div><button class="tap" id="tap" data-lk="tap"><span class="t1" id="t1"></span><span class="t2" id="t2"></span><span class="t3" id="t3"></span><span class="t4" id="t4"></span></button><div class="nx" id="lvX"></div><div class="lc2"><button class="k" data-lk="back" id="lvU">Étape d’avant</button><button class="k" data-lk="pause" id="lvZ">Pause</button><button class="k" data-lk="end">Terminer</button></div></div>`;
  wake();ASHR.paint();clearInterval(TM);TM=setInterval(tick,200);announce();draw();keep()}
@@ -1311,20 +1311,20 @@ function summary(R){const bil=ASBIL.raw(R.hrk,{sport:'hybrid'}),s=R.s,min=Math.m
  <label class="f" style="margin-top:12px">Durée (min)<input id="sn" type="number" inputmode="numeric" min="1" max="400" value="${min}"></label>${rpeF}${pl?`<label class="ck"><input type="checkbox" id="sfP" ${R.tp.length>=R.q.length*.6?'checked':''}><span>Cocher la séance de mon plan</span></label>`:''}${dup?`<p class="note">Une séance ${s.k==='fo'?'AS Lift':'AS Run'} est déjà comptée ce jour-là : pas de deuxième XP.</p>`:''}<div class="rw"><button class="b2" value="x">Ne pas garder</button><button class="b1" value="ok" style="flex:1;white-space:nowrap;padding:0 8px" id="sfB"></button></div></form>`);
  const mins=()=>clampN(Math.round(+$('sn').value||0),1,400),paint=()=>$('sfB').textContent='Enregistrer'+(dup?'':' · +'+xpFor(mins())+' XP');paint();$('sn').oninput=paint;$('dlg').oncancel=e=>e.preventDefault();
  $('sf').onsubmit=e=>{$('dlg').oncancel=null;forget();if(!e.submitter||e.submitter.value!=='ok'){setTimeout(render);return toast('Séance non gardée')}const n=mins(),r={id:rid(R.t0),date:day,t:s.t,k:s.k,min:n,xp:dup?0:xpFor(n),rpe:rpeV($('sf')),src:'live'};if(sp.length)r.sp=sp;if(rn.length)r.rn=rn;if(tot)r.tot=tot;if(R.hr&&R.hr.hr)Object.assign(r,R.hr);if(bil)r.b=bil;if(pl&&$('sfP').checked)r.ses=s.id;addLog(r)}}
-function addLog(r){const l0=lvOf(totXP());S.log.push(r);S.log.sort((a,b)=>a.id.localeCompare(b.id));if(r.ses)delete S.done[r.ses];save();setTimeout(()=>{render();const l1=lvOf(totXP());toast(l1>l0?'Niveau AS '+l1+' ! +'+r.xp+' XP':r.xp?'+'+r.xp+' XP · séance enregistrée':'Séance enregistrée')})}
+function addLog(r){AS_USE(r.src==='manuel'?'note':'fin');const l0=lvOf(totXP());S.log.push(r);S.log.sort((a,b)=>a.id.localeCompare(b.id));if(r.ses)delete S.done[r.ses];save();setTimeout(()=>{render();const l1=lvOf(totXP());toast(l1>l0?'Niveau AS '+l1+' ! +'+r.xp+' XP':r.xp?'+'+r.xp+' XP · séance enregistrée':'Séance enregistrée')})}
 function manualUI(s){if(!s)return;const race=s.k==='race',day=s.date&&s.date<=today()?s.date:today();
  dlg(`<form method="dialog" id="mf"><h3 style="font-size:20px">${esc(s.t)}</h3>${s.date?`<p class="why" style="margin-top:4px">${esc(cap(fmtDay(day)))}</p>`:`<label class="f" style="margin-top:12px">Jour<input id="md" type="date" max="${today()}" value="${day}" required></label>`}${race||isSim(s)?`<label class="f" style="margin-top:12px">Temps total<input id="mt" inputmode="numeric" placeholder="1:25:00" autocomplete="off"></label>`:`<label class="f" style="margin-top:12px">Durée (min)<input id="mn" type="number" inputmode="numeric" min="3" max="400" value="${s.min}" required></label>`}${race?`<details><summary>Mes temps par station (facultatif)</summary><div class="fl">${SO.map(e=>`<label class="f">${esc(ST[e].n)}<input data-ms="${e}" inputmode="numeric" placeholder="min:s" autocomplete="off"></label>`).join('')}</div></details>`:''}${rpeF}<div class="err" id="merr" role="alert"></div><div class="rw" style="margin-top:0"><button class="b2" value="x" formnovalidate>Annuler</button><button class="b1" value="ok" style="flex:1">Valider</button></div></form>`);
  $('mf').onsubmit=e=>{if(e.submitter&&e.submitter.value!=='ok')return;const no=t=>{e.preventDefault();$('merr').textContent=t};let tot=0,min;if($('mt')){tot=parseT($('mt').value);if(!(tot>=900&&tot<=21600))return no('Écris le temps total, par exemple 1:25:00.');min=Math.round(tot/60)}else min=clampN(Math.round(+$('mn').value||0),3,400);
   const sp=[];for(const i of $('mf').querySelectorAll('[data-ms]')){const v=parseT(i.value);if(isNaN(v)||v&&(v<30||v>1800))return no('Vérifie le temps de '+ST[i.dataset.ms].n+' (format 4:20).');if(v)sp.push([i.dataset.ms,1,v])}
   const d=$('md')?$('md').value||day:day,dup=already(d,s.k),t=pd(d),n=new Date();t.setHours(n.getHours(),n.getMinutes(),n.getSeconds());const r={id:rid(t),date:d,t:s.t,k:s.k,min,xp:dup?0:race?1000:xpFor(min),rpe:rpeV($('mf')),src:'manuel'};if(tot)r.tot=tot;if(sp.length)r.sp=sp;if(s.id)r.ses=s.id;addLog(r)}}
-function logUI(id){const r=S.log.find(x=>x.id===id);if(!r)return;dlg(`<h3 style="font-size:20px">${esc(r.t)}</h3><p class="why" style="margin-top:4px">${esc(cap(fmtDay(r.date)))}${r.xp?' · +'+r.xp+' XP':''}</p><div class="stats">${[r.tot&&[mmss(r.tot),'temps total'],[fmtMin(r.min),'durée'],r.hr&&[r.hr,'cardio moyen'],r.hrm&&[r.hrm,'cardio max']].filter(Boolean).map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>${r.rn?`<ul class="steps"><li><b>Courses, transitions comprises</b><span>${r.rn.map(mmss).join(' · ')}</span></li></ul>`:''}${r.sp?`<ul class="steps">${r.sp.map(([e,f,t])=>`<li><b>${esc(ST[e]?ST[e].n:e)}, ${ST[e]?num(Math.round(ST[e].q*f*10)/10)+' '+ST[e].u:''}</b><span>${mmss(t)}</span></li>`).join('')}</ul>`:''}${bilV(r,r.b,b=>{r.b=b;if(b.x.hr){r.hr=b.x.hr;r.hrm=b.x.hrm||r.hrm}save();logUI(id);toast('Bilan complété avec ta montre')})}<div class="rw"><button class="b2" id="rD">Supprimer</button><button class="b1" id="rX" style="flex:1">Fermer</button></div>`);
+function logUI(id){const r=S.log.find(x=>x.id===id);if(!r)return;dlg(`<h3 style="font-size:20px">${esc(r.t)}</h3><p class="why" style="margin-top:4px">${esc(cap(fmtDay(r.date)))}${r.xp?' · +'+r.xp+' XP':''}</p><div class="stats">${[r.tot&&[mmss(r.tot),'temps total'],[fmtMin(r.min),'durée'],r.hr&&[r.hr,'cardio moyen'],r.hrm&&[r.hrm,'cardio max']].filter(Boolean).map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>${r.rn?`<ul class="steps"><li><b>Courses, transitions comprises</b><span>${r.rn.map(mmss).join(' · ')}</span></li></ul>`:''}${r.sp?`<ul class="steps">${r.sp.map(([e,f,t])=>`<li><b>${esc(ST[e]?ST[e].n:e)}, ${ST[e]?num(Math.round(ST[e].q*f*10)/10)+' '+ST[e].u:''}</b><span>${mmss(t)}</span></li>`).join('')}</ul>`:''}${bilV(r,r.b,b=>{r.b=b;if(b.x.hr){r.hr=b.x.hr;r.hrm=b.x.hrm||r.hrm}save();logUI(id);AS_USE('import');toast('Bilan complété avec ta montre')})}<div class="rw"><button class="b2" id="rD">Supprimer</button><button class="b1" id="rX" style="flex:1">Fermer</button></div>`);
  $('rX').onclick=shut;$('rD').onclick=()=>{dlg(`<h3 style="font-size:20px">Supprimer cette séance ?</h3><p class="why">${esc(r.t)}, ${esc(shortDay(r.date))}. Son XP et ses temps sont retirés. C’est définitif.</p><div class="rw"><button class="b2" id="qN">Garder</button><button class="b1" id="qY" style="flex:1">Supprimer</button></div>`);$('qN').onclick=()=>logUI(id);$('qY').onclick=()=>{S.log=S.log.filter(x=>x.id!==id);S.del[id]=Date.now();save();shut();render();toast('Séance supprimée')}}}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.lk)return liveKey(d.lk);if(d.v){shut();return go(d.v)}if(d.ask)return go('ask');if(d.tab){TAB=d.tab;return render()}if(d.ct){CT=d.ct;return render()}if(d.stn)return stnUI(d.stn);if(d.sync)return pull();
  if(d.ev){const[n,x]=d.ev.split('|');$('en').value=n;$('ed').value=x;$('ask').dataset.t=1;return}
  if(d.wk!==undefined){const p=$('wk'+d.wk),o=p.hidden;p.hidden=!o;t.setAttribute('aria-expanded',String(o));return}
- if(d.open)return sesUI(findS(d.open));if(d.lib)return sesUI(libS(d.lib));if(d.log)return logUI(d.log);
+ if(d.open)return sesUI(findS(d.open));if(d.lib)return sesUI(libS(d.lib));if(d.log){AS_USE('bilan');return logUI(d.log)};
  if(d.rec){const r=REC;REC=null;if(r.fin)return summary(r);const w=Date.now()-r.seen;r.at+=w;r.t0+=w;if(r.r0)r.r0+=w;if(r.pz)r.pz+=w;return liveStart(r)}
  if(d.go!==undefined)return startUI(pickS(d.go));if(d.man!==undefined)return manualUI(pickS(d.man));
  if(d.skip||d.unskip){const id=d.skip||d.unskip;S.done[id]={st:d.skip?'skip':'none',at:Date.now()};save();shut();render();if(d.skip)toast('Noté. Pas de rattrapage : on reprend le fil.')}});
@@ -1410,6 +1410,32 @@ window.AS_AVIS={app:'hybrid',name:'AS Hybrid',cache:'as-hybrid-',sb:()=>sb};
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-avis]');if(!b)return;e.preventDefault();open()});
 })();
 /*END-AS-AVIS*/</script>
+<script>/*AS-USAGE*/
+window.AS_USAGE={app:'hybrid',sb:()=>sb};
+/* AS Coaching · usage count, shared by every AS app (same code everywhere: edit as-usage.js, then run patch_usage.py).
+   Usage: window.AS_USAGE={app, sb} before this code, then AS_USE('plan') where something happens. Openings are counted here.
+   Signed in only. Sends the app and the action, never their content. Nothing is written on the device.
+   The database (portal repo, supabase/usages.sql) adds up per day and answers false when the person refused. */
+(function(){
+ const C=window.AS_USAGE,Q=[];let who='',off='',busy=false,hid=0,box=null;
+ const flush=async()=>{if(busy||!Q.length||!box)return;busy=true;
+  try{const r=await box.auth.getSession(),u=r.data&&r.data.session&&r.data.session.user;
+   if(!u||u.id===off)Q.length=0;
+   while(Q.length){const a=Q[0],{data,error,status}=await box.rpc('usage_ajout',{p_app:C.app,p_action:a});
+    if(error&&(navigator.onLine===false||!status))break; /* no network: kept until it is back, or the page is closed */
+    if(error||data===false){off=u.id;Q.length=0}else if(Q[0]===a)Q.shift()}}
+  catch(e){}finally{busy=false}};
+ window.AS_USE=a=>{if(Q.length<40)Q.push(a);flush()};
+ const enter=u=>{if(u===who)return;Q.length=0;who=u;if(u)setTimeout(()=>AS_USE('ouvre'),0)};
+ /* some apps create their client a little later */
+ let n=0;const wait=()=>{box=C.sb&&C.sb()||null;if(!box){if(n++<60)setTimeout(wait,1000);return}
+  box.auth.onAuthStateChange((e,s)=>{enter(s&&s.user?s.user.id:'')})};
+ wait();
+ addEventListener('online',flush);
+ /* an installed app stays open for days: back after half an hour is a new opening */
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>18e5&&who){hid=0;AS_USE('ouvre')}else flush()});
+})();
+/*END-AS-USAGE*/</script>
 <script>window.AS_INSTALL={name:'AS Hybrid',key:'hybrid',bottom:84};
 /* AS Coaching · install banner shared by every AS app.
    Shows "Installer" where the browser allows it (Android, Chrome, Edge) and the steps on iPhone/iPad.
